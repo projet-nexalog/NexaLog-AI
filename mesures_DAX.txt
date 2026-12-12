@@ -1,0 +1,126 @@
+Commandes =
+COUNTROWS(Fact_Commandes)
+
+Livraisons =
+CALCULATE(COUNTROWS(Fact_Livraisons), Fact_Livraisons[Statut] = "Livrée")
+
+À temps =
+CALCULATE([Livraisons], Fact_Livraisons[ATemps] = 1)
+
+OTD =
+DIVIDE(COALESCE([À temps], 0), [Livraisons])
+
+OTIF =
+DIVIDE(COALESCE(CALCULATE([Livraisons], Fact_Livraisons[ATemps] = 1, Fact_Livraisons[Complet] = 1), 0), [Livraisons])
+
+Lignes de demande =
+CALCULATE(COUNTROWS(Fact_LignesCommandes), NOT ISBLANK(Fact_LignesCommandes[EntrepotID]))
+
+Lignes en rupture =
+CALCULATE(SUM(Fact_LignesCommandes[Rupture]), NOT ISBLANK(Fact_LignesCommandes[EntrepotID]))
+
+Taux de rupture =
+DIVIDE([Lignes en rupture], [Lignes de demande])
+
+Exactitude des stocks =
+DIVIDE(COALESCE(CALCULATE(COUNTROWS(Fact_Inventaires), Fact_Inventaires[Ecart] = 0), 0), COUNTROWS(Fact_Inventaires))
+
+Coût moyen par livraison =
+DIVIDE(CALCULATE(SUM(Fact_Livraisons[CoutMAD]), Fact_Livraisons[Statut] = "Livrée"), [Livraisons])
+
+Délai moyen de livraison =
+CALCULATE(AVERAGE(Fact_Livraisons[DelaiHeures]), Fact_Livraisons[Statut] = "Livrée")
+
+Productivité de préparation =
+VAR Prep = FILTER(Fact_Commandes, Fact_Commandes[PrepHeures] > 0)
+RETURN DIVIDE(COUNTROWS(Prep), SUMX(Prep, Fact_Commandes[PrepHeures]))
+
+OTD par date de livraison =
+CALCULATE([OTD], USERELATIONSHIP(Fact_Livraisons[DateLivraisonID], Dim_Date[DateID]))
+
+Cible OTD =
+0.97
+
+Cible rupture =
+0.03
+
+Cible exactitude =
+0.99
+
+Cible coût =
+35
+
+Cible délai =
+24
+
+Écart OTD =
+IF(NOT ISBLANK([OTD]), [OTD] - [Cible OTD])
+
+Alertes de service =
+VAR A = IF(NOT ISBLANK([OTD]) && [OTD] < [Cible OTD], 1, 0)
+VAR B = IF(NOT ISBLANK([Taux de rupture]) && [Taux de rupture] > [Cible rupture], 1, 0)
+VAR C = IF(NOT ISBLANK([Exactitude des stocks]) && [Exactitude des stocks] < [Cible exactitude], 1, 0)
+VAR D = IF(NOT ISBLANK([Coût moyen par livraison]) && [Coût moyen par livraison] > [Cible coût], 1, 0)
+VAR E = IF(NOT ISBLANK([Délai moyen de livraison]) && [Délai moyen de livraison] > [Cible délai], 1, 0)
+RETURN A + B + C + D + E
+
+Score des entrepôts =
+VAR Ponctuel = [OTD]
+VAR Stock = [Taux de rupture]
+VAR Comptage = [Exactitude des stocks]
+VAR Cout = [Coût moyen par livraison]
+RETURN IF(ISBLANK(Ponctuel) || ISBLANK(Stock) || ISBLANK(Comptage) || ISBLANK(Cout), BLANK(), 100 * (0.35 * Ponctuel + 0.25 * (1 - Stock) + 0.25 * Comptage + 0.15 * MAX(0, MIN(1, DIVIDE(60 - Cout, 25)))))
+
+Demande prévisionnelle =
+SUM(Fact_Prevision[DemandePrevue])
+
+Prévision borne basse =
+SUM(Fact_Prevision[BorneBasse])
+
+Prévision borne haute =
+SUM(Fact_Prevision[BorneHaute])
+
+Seuil Z choisi =
+SELECTEDVALUE(Param_SeuilZ[Valeur], 3)
+
+Unités de sécurité choisies =
+SELECTEDVALUE(Param_Securite[Valeur], 2)
+
+Taux d’anomalies =
+VAR Seuil = [Seuil Z choisi]
+VAR Valeurs = ADDCOLUMNS(Fact_Inventaires,
+  "@Z", VAR Site = Fact_Inventaires[EntrepotID]
+        VAR Ref = FILTER(ALL(Fact_Inventaires), Fact_Inventaires[EntrepotID] = Site)
+        VAR Nb = COUNTROWS(Ref)
+        VAR Moy = AVERAGEX(Ref, Fact_Inventaires[Ecart])
+        VAR Sigma = IF(Nb >= 5, STDEVX.S(Ref, Fact_Inventaires[Ecart]))
+        RETURN IF(Sigma > 0, DIVIDE(Fact_Inventaires[Ecart] - Moy, Sigma)))
+VAR Eligibles = FILTER(Valeurs, NOT ISBLANK([@Z]))
+RETURN DIVIDE(COALESCE(COUNTROWS(FILTER(Eligibles, ABS([@Z]) > Seuil)), 0), COUNTROWS(Eligibles))
+
+Ruptures évitables =
+VAR Plus = [Unités de sécurité choisies]
+VAR Ruptures = FILTER(Fact_LignesCommandes, Fact_LignesCommandes[Rupture] = 1 && NOT ISBLANK(Fact_LignesCommandes[EntrepotID]))
+VAR Episodes = SUMMARIZE(Ruptures, Fact_LignesCommandes[EntrepotID], Fact_LignesCommandes[ProduitID], Fact_LignesCommandes[MoisEpisode])
+RETURN COALESCE(SUMX(Episodes,
+  VAR Site = Fact_LignesCommandes[EntrepotID]
+  VAR SKU = Fact_LignesCommandes[ProduitID]
+  VAR Mois = Fact_LignesCommandes[MoisEpisode]
+  VAR Premier = TOPN(1, FILTER(Ruptures, Fact_LignesCommandes[EntrepotID] = Site && Fact_LignesCommandes[ProduitID] = SKU && Fact_LignesCommandes[MoisEpisode] = Mois), Fact_LignesCommandes[DateID], ASC, Fact_LignesCommandes[LineID], ASC)
+  VAR Manque = MAXX(Premier, Fact_LignesCommandes[Quantite] - Fact_LignesCommandes[Servie])
+  RETURN IF(Manque <= Plus, 1, 0)), 0)
+
+Rupture simulée =
+DIVIDE([Lignes en rupture] - [Ruptures évitables], [Lignes de demande])
+
+Impact stock de sécurité =
+DIVIDE([Ruptures évitables], [Lignes de demande])
+
+Surcoût de sécurité mensuel =
+CALCULATE(COUNTROWS(Fact_Stocks), REMOVEFILTERS(Dim_Date)) * [Unités de sécurité choisies] * 1.2
+
+Couverture simulée =
+VAR Jours = CALCULATE(COUNTROWS(Dim_Date), Dim_Date[DateID] >= 20241201, Dim_Date[DateID] <= 20261130)
+VAR DemandeJ = DIVIDE(SUM(Fact_LignesCommandes[Quantite]), Jours)
+VAR Q = CALCULATE(SUM(Fact_Stocks[Disponible]) + COUNTROWS(Fact_Stocks) * [Unités de sécurité choisies], REMOVEFILTERS(Dim_Date))
+RETURN DIVIDE(Q, DemandeJ)

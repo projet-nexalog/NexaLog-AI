@@ -1,0 +1,199 @@
+@layer tokens, base, components, screens, motion;
+
+@layer tokens {
+  @font-face {
+    font-family: "Archivo";
+    src: url("archivo.woff2") format("woff2-variations");
+    font-weight: 600 800;
+    font-stretch: 75% 90%;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: "Public Sans";
+    src: url("public-sans.woff2") format("woff2-variations");
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  @property --side {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 248px;
+  }
+
+  @property --toolbar-h {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 64px;
+  }
+
+  :root {
+    color-scheme: light;
+    --font-ui: "Public Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-display: "Archivo", "Public Sans", "Segoe UI", system-ui, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+
+    /* Nebula Enterprise · surfaces et accents */
+    --bg-elevated: var(--s1);
+    --surface: var(--toolbar-glass);
+    --surface-hover: var(--s3);
+    --border: var(--line);
+    --border-strong: var(--line-strong);
+    --primary: #7c3aed;
+    --accent-coral: #a23b14;
+    --accent-amber: var(--amber);
+    --accent-emerald: var(--emerald);
+    --accent-rose: var(--signal);
+    --grad-brand: linear-gradient(108deg,#7132db,#9140bd 45%,#c64330 86%,#f97316);
+    --grad-glow: linear-gradient(110deg,var(--cobalt-soft),rgba(249,115,22,.09));
+    --haze: .055;
+    --bg: #F4F3FA;
+    --s1: #FCFBFF;
+    --s2: #FFFFFF;
+    --s3: #F0EDF8;
+    --ink: #211C35;
+    --ink-2: #4A435E;
+    --ink-3: #605875;
+    --line: #DBD6EA;
+    --line-strong: #AFA6C5;
+
+    --cobalt: #6530BD;
+    --cobalt-hover: #50239A;
+    --cobalt-soft: rgba(109, 55, 210, 0.10);
+    --cobalt-ink: #FFFFFF;
+    --focus-ring: #6530BD;
+
+    --marine: #291F46;
+    --marine-cell: #31264D;
+    --marine-line: rgba(234, 241, 251, 0.16);
+    --marine-ink: #F5F3FF;
+    --marine-muted: #C4BED6;
+
+    --emerald: #04624D;
+    --emerald-ui: #098A6B;
+    --emerald-soft: rgba(7, 120, 94, 0.10);
+
+    --amber: #8A5300;
+    --amber-ui: #AD6600;
+    --amber-soft: rgba(138, 83, 0, 0.11);
+
+    --signal: #a51f2b;
+    --signal-soft: rgba(188, 39, 34, 0.10);
+
+    --toolbar-glass: rgba(252, 251, 255, 0.90);
+    --backdrop: rgba(10, 27, 61, 0.45);
+    --tooltip-bg: #211C35;
+    --tooltip-ink: #F5F3FF;
+
+    /* Ombre unique réservée aux surfaces flottantes (menus, tiroirs, dialogues, toasts) */
+    --shadow-float: 0 18px 42px -12px rgba(10, 27, 61, 0.22), 0 4px 12px -2px rgba(10, 27, 61, 0.10);
+    --shadow-sticky: 0 4px 10px -6px rgba(10, 27, 61, 0.22);
+
+    /* Échelle typographique stricte (plancher 12 px) */
+    --t-12: 12px;
+    --t-13: 13px;
+    --t-15: 15px;
+    --t-18: 18px;
+    --t-22: 22px;
+    --t-30: 30px;
+    --t-board: clamp(32px, 14cqi, 42px);
+
+    /* Rayons par hiérarchie */
+    --r-cell: 5px;
+    --r-ctrl: 9px;
+    --r-panel: 14px;
+    --r-overlay: 14px;
+    --r-pill: 999px;
+
+    /* Espacements (base 4 px) et gabarits */
+    --sp-1: 4px;
+    --sp-2: 8px;
+    --sp-3: 12px;
+    --sp-4: 16px;
+    --sp-6: 24px;
+    --sp-8: 32px;
+    --sp-12: 48px;
+    --sp-18: 72px;
+
+    --side: 248px;
+    --toolbar-h: 64px;
+    --bottom-nav-h: 64px;
+    --measure-doc: 68ch;
+
+    /* Mouvement */
+    --d-press: 100ms;
+    --d-fast: 160ms;
+    --d-base: 240ms;
+    --d-slow: 420ms;
+    --d-scene: 800ms;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --ease-spring: linear(
+      0, 0.012, 0.048, 0.11, 0.194, 0.296, 0.41, 0.531, 0.65,
+      0.761, 0.859, 0.94, 1.002, 1.043, 1.06, 1.057, 1.042, 1.023,
+      1.007, 0.996, 0.992, 0.993, 0.997, 1, 1
+    );
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --accent-coral: #ff935e;
+    --accent-rose: #fb7185;
+    --haze: .22;
+    --bg: #0B0716;
+    --s1: #1B172B;
+    --s2: #252039;
+    --s3: #302A46;
+    --ink: #F5F3FF;
+    --ink-2: #C4BED6;
+    --ink-3: #B9B3CA;
+    --line: rgba(167, 139, 250, 0.20);
+    --line-strong: rgba(167, 139, 250, 0.38);
+
+    --cobalt: #C1A6FF;
+    --cobalt-hover: #D8C7FF;
+    --cobalt-soft: rgba(167, 139, 250, 0.15);
+    --cobalt-ink: #0B0716;
+    --focus-ring: #C1A6FF;
+
+    --marine: #31264D;
+    --marine-cell: #211933;
+    --marine-line: rgba(234, 241, 251, 0.18);
+    --marine-ink: #F5F3FF;
+    --marine-muted: #C4BED6;
+
+    --emerald: #34D399;
+    --emerald-ui: #34D399;
+    --emerald-soft: rgba(47, 211, 167, 0.14);
+
+    --amber: #FBBF24;
+    --amber-ui: #FBBF24;
+    --amber-soft: rgba(240, 177, 58, 0.14);
+
+    --signal: #FF91A2;
+    --signal-soft: rgba(255, 140, 134, 0.16);
+
+    --toolbar-glass: rgba(25, 20, 43, 0.88);
+    --backdrop: rgba(2, 6, 15, 0.68);
+    --tooltip-bg: #252039;
+    --tooltip-ink: #F5F3FF;
+
+    --shadow-float: 0 22px 48px -12px rgba(2, 6, 15, 0.72), 0 0 0 1px rgba(167, 139, 250, 0.16);
+    --shadow-sticky: 0 6px 14px -8px rgba(0, 0, 0, 0.7);
+  }
+
+  :root.collapsed {
+    --side: 56px;
+  }
+
+  @media (max-width: 899px) {
+    :root,
+    :root.collapsed {
+      --side: 0px;
+      --toolbar-h: 56px;
+    }
+  }
+}

@@ -1,0 +1,489 @@
+@layer motion {
+  /* ---------- View Transitions : navigation entre écrans & thème ---------- */
+  #sidebar {
+    view-transition-name: shell-sidebar;
+  }
+
+  #toolbar {
+    view-transition-name: shell-toolbar;
+  }
+
+  #main {
+    view-transition-name: main-stage;
+  }
+
+  ::view-transition-old(shell-sidebar),
+  ::view-transition-new(shell-sidebar),
+  ::view-transition-old(shell-toolbar),
+  ::view-transition-new(shell-toolbar) {
+    animation: none;
+  }
+
+  ::view-transition-old(main-stage) {
+    animation: vtOut 140ms var(--ease-out) both;
+  }
+
+  ::view-transition-new(main-stage) {
+    animation: vtIn 180ms var(--ease-out) both;
+  }
+
+  :root.theme-switching::view-transition-old(root),
+  :root.theme-switching::view-transition-new(root),
+  :root.theme-switching::view-transition-old(main-stage),
+  :root.theme-switching::view-transition-new(main-stage) {
+    animation-duration: 220ms;
+    animation-name: fadeOnly;
+  }
+
+  /* Repli thème sans View Transitions : transitions locales courtes */
+  :root.theme-fallback,
+  :root.theme-fallback body,
+  :root.theme-fallback .panel,
+  :root.theme-fallback .sidebar,
+  :root.theme-fallback .toolbar {
+    transition: background-color 300ms var(--ease-out), color 300ms var(--ease-out), border-color 300ms var(--ease-out);
+  }
+
+  @keyframes vtOut {
+    from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  @keyframes vtIn {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fadeOnly {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* ---------- Dialogues & Tiroirs (@starting-style + allow-discrete, asymétrie 240/140 ms) ---------- */
+  dialog.modal {
+    opacity: 0;
+    transform: scale(0.96);
+    transition:
+      opacity 140ms var(--ease-out),
+      transform 140ms var(--ease-out),
+      display 140ms allow-discrete,
+      overlay 140ms allow-discrete;
+  }
+
+  dialog.modal[open] {
+    opacity: 1;
+    transform: scale(1);
+    transition:
+      opacity 240ms var(--ease-out),
+      transform 240ms var(--ease-spring),
+      display 240ms allow-discrete,
+      overlay 240ms allow-discrete;
+  }
+
+  dialog.drawer {
+    opacity: 0;
+    transform: translateX(24px);
+    transition:
+      opacity 140ms var(--ease-out),
+      transform 140ms var(--ease-out),
+      display 140ms allow-discrete,
+      overlay 140ms allow-discrete;
+  }
+
+  dialog.drawer[open] {
+    opacity: 1;
+    transform: translateX(0);
+    transition:
+      opacity 240ms var(--ease-out),
+      transform 240ms var(--ease-out),
+      display 240ms allow-discrete,
+      overlay 240ms allow-discrete;
+  }
+
+  dialog::backdrop {
+    opacity: 0;
+    transition: opacity 140ms var(--ease-out), display 140ms allow-discrete, overlay 140ms allow-discrete;
+  }
+
+  dialog[open]::backdrop {
+    opacity: 1;
+    transition: opacity 240ms var(--ease-out), display 240ms allow-discrete, overlay 240ms allow-discrete;
+  }
+
+  @starting-style {
+    dialog.modal[open] {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    dialog.drawer[open] {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+    dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /* ---------- Tableau d'affichage : retournement en deux volets des cellules modifiées ---------- */
+  .board-cell.is-flipping::before {
+    content: attr(data-prev);
+    position: absolute;
+    inset: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--marine-cell);
+    color: var(--marine-ink);
+    clip-path: inset(0 0 50% 0);
+    transform-origin: center 50%;
+    backface-visibility: hidden;
+    z-index: 1;
+    animation: flapTop 180ms var(--ease-in-out) forwards;
+  }
+
+  .board-cell.is-flipping .board-face {
+    transform-origin: center 50%;
+    animation: flapBottom 360ms var(--ease-out) both;
+  }
+
+  @keyframes flapTop {
+    from {
+      transform: rotateX(0deg);
+      opacity: 1;
+    }
+    to {
+      transform: rotateX(-90deg);
+      opacity: 0;
+    }
+  }
+
+  @keyframes flapBottom {
+    0% {
+      clip-path: inset(0 0 50% 0);
+      transform: rotateX(0deg);
+    }
+    49% {
+      clip-path: inset(0 0 50% 0);
+      transform: rotateX(0deg);
+    }
+    50% {
+      clip-path: inset(0 0 0 0);
+      transform: rotateX(86deg);
+    }
+    100% {
+      clip-path: inset(0 0 0 0);
+      transform: rotateX(0deg);
+    }
+  }
+
+  /* ---------- Nouvelle ligne en tête & surlignement KPI ---------- */
+  tr.is-fresh,
+  tr.is-kpi-flash {
+    animation: rowHighlight 1.2s var(--ease-out) both;
+  }
+
+  @keyframes rowHighlight {
+    0% { background-color: var(--cobalt-soft); }
+    100% { background-color: transparent; }
+  }
+
+  /* ---------- Succès bouton (coche tracée en 240 ms) & Spinner ---------- */
+  .btn-spinner {
+    animation: spin360 720ms linear infinite;
+  }
+
+  @keyframes spin360 {
+    to { transform: rotate(360deg); }
+  }
+
+  .btn-check-svg path {
+    stroke-dasharray: 28;
+    stroke-dashoffset: 28;
+    animation: drawCheck 240ms var(--ease-out) forwards;
+  }
+
+  @keyframes drawCheck {
+    to { stroke-dashoffset: 0; }
+  }
+
+  /* ---------- Pastille critique : 3 pulsations puis arrêt ---------- */
+  .nav-badge.is-pulsing,
+  .status-dot.is-pulsing {
+    animation: alertPulse 1.2s var(--ease-out) 3;
+  }
+
+  @keyframes alertPulse {
+    0%, 100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+    50% {
+      transform: scale(1.16);
+      opacity: 0.72;
+    }
+  }
+
+  /* ---------- Schémas du dossier & corridors : tracé unique ---------- */
+  .steps-svg.is-drawing path {
+    stroke-dasharray: 48;
+    stroke-dashoffset: 48;
+    animation: drawStroke 600ms var(--ease-out) forwards;
+  }
+
+  .geo-corridor-svg .corridor-line.is-drawing {
+    stroke-dasharray: 260;
+    stroke-dashoffset: 260;
+    animation: drawStroke 800ms var(--ease-out) forwards;
+  }
+
+  @keyframes drawStroke {
+    to { stroke-dashoffset: 0; }
+  }
+
+  @keyframes nebulaDrift {
+    to { transform: translate3d(3%,-2%,0) scale(1.05); }
+  }
+  @keyframes cardEnter3D {
+    from { rotate: x 8deg; translate: 0 12px; opacity: .2; }
+    to { rotate: x 0deg; translate: 0; opacity: 1; }
+  }
+  @keyframes sectionEnter {
+    from { translate: 0 10px; opacity: .35; }
+    to { translate: 0; opacity: 1; }
+  }
+  @media screen and (prefers-reduced-motion:no-preference) {
+    :root:not([data-reduce-motion]) {
+      body::before { animation: nebulaDrift 18s ease-in-out infinite alternate; }
+      &.paused body::before { animation-play-state: paused; }
+      .card-enter { animation: cardEnter3D 620ms var(--ease-out) var(--stagger) backwards; }
+      .section-enter { animation: sectionEnter 400ms var(--ease-out) backwards; }
+      .board-slot { transition: transform 200ms var(--ease-out), border-color var(--d-fast); }
+      .board-slot.tilting { transform: perspective(1050px) translateY(-3px) rotateX(var(--rx)) rotateY(var(--ry)); }
+      .board-slot.tilting::after {
+        content:""; position:absolute; inset:0; pointer-events:none; z-index:-1;
+        background:radial-gradient(340px circle at var(--mx) var(--my), #f973161c, #8b5cf611 42%, transparent);
+      }
+      @media (hover:hover) and (pointer:fine) {
+        .btn:not(:disabled):hover { translate: 0 -1px; }
+        .btn:active { translate: 0; }
+        .btn { transition: translate var(--d-fast), transform var(--d-press), background-position var(--d-base), box-shadow var(--d-fast); }
+      }
+    }
+  }
+
+  /* Scène d'entrée unique par session */
+  .session-intro .heading h1 {
+    clip-path: inset(0 0 100% 0);
+    animation: lineReveal var(--d-slow) var(--ease-out) 80ms forwards;
+  }
+
+  .session-intro .departure-board {
+    opacity: 0;
+    transform: translateY(8px);
+    animation: boardReveal var(--d-base) var(--ease-out) 220ms forwards;
+  }
+
+  @keyframes lineReveal {
+    from {
+      clip-path: inset(0 0 100% 0);
+      opacity: 0.4;
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes boardReveal {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* ---------- Animations pilotées par le scroll en amélioration progressive ---------- */
+  @supports (animation-timeline: scroll()) {
+    @media (min-width: 900px) {
+      .toolbar {
+        animation: toolbarCondense linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0px 48px;
+      }
+
+      .toolbar::after {
+        animation: toolbarRuleFade linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0px 48px;
+      }
+
+      @keyframes toolbarCondense {
+        from { height: 64px; }
+        to { height: 52px; }
+      }
+
+      @keyframes toolbarRuleFade {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+    }
+
+    .back-to-top-ring circle {
+      animation: scrollProgress linear both;
+      animation-timeline: scroll(root);
+    }
+
+    @keyframes scrollProgress {
+      from { stroke-dashoffset: 126; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .geo-stage-parallax {
+      animation: mapParallax linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 320px;
+    }
+
+    @keyframes mapParallax {
+      from { transform: translateY(0px); }
+      to { transform: translateY(-24px); }
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    .steps-svg {
+      animation: viewDrawHint linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+
+    @keyframes viewDrawHint {
+      from { opacity: 0.85; }
+      to { opacity: 1; }
+    }
+  }
+
+  /* ---------- Mouvement réduit (système + profil utilisateur + Playwright) ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    .sidebar,
+    .shell,
+    .toolbar,
+    .nav-active-bar,
+    .section-toc-marker,
+    .sticky-kpi-band,
+    .switch-thumb,
+    .toggle-switch::after,
+    .acc-body-wrap,
+    .inline-bar i,
+    .back-to-top {
+      transition-duration: 120ms !important;
+      transition-property: opacity, background-color, border-color, color !important;
+    }
+    .board-cell.is-flipping::before {
+      display: none !important;
+    }
+    .board-cell.is-flipping .board-face {
+      animation: fadeOnly 120ms ease both !important;
+    }
+    .toolbar,
+    .toolbar::after,
+    .steps-svg,
+    .geo-stage-parallax,
+    .steps-svg.is-drawing path,
+    .geo-corridor-svg .corridor-line.is-drawing,
+    .session-intro .heading h1,
+    .session-intro .departure-board,
+    .nav-badge.is-pulsing,
+    .status-dot.is-pulsing,
+    tr.is-fresh,
+    tr.is-kpi-flash {
+      animation: none !important;
+      transform: none !important;
+      clip-path: none !important;
+      opacity: 1 !important;
+      stroke-dashoffset: 0 !important;
+    }
+    dialog.modal,
+    dialog.drawer,
+    dialog::backdrop {
+      transform: none !important;
+      transition: opacity 120ms ease, display 120ms allow-discrete, overlay 120ms allow-discrete !important;
+    }
+    ::view-transition-old(main-stage),
+    ::view-transition-new(main-stage) {
+      animation: fadeOnly 120ms ease both !important;
+    }
+  }
+
+  :root[data-reduce-motion="true"] .sidebar,
+  :root[data-reduce-motion="true"] .shell,
+  :root[data-reduce-motion="true"] .toolbar,
+  :root[data-reduce-motion="true"] .nav-active-bar,
+  :root[data-reduce-motion="true"] .section-toc-marker,
+  :root[data-reduce-motion="true"] .sticky-kpi-band,
+  :root[data-reduce-motion="true"] .switch-thumb,
+  :root[data-reduce-motion="true"] .toggle-switch::after,
+  :root[data-reduce-motion="true"] .acc-body-wrap,
+  :root[data-reduce-motion="true"] .inline-bar i,
+  :root[data-reduce-motion="true"] .back-to-top {
+    transition-duration: 120ms !important;
+    transition-property: opacity, background-color, border-color, color !important;
+  }
+
+  :root[data-reduce-motion="true"] .board-cell.is-flipping::before {
+    display: none !important;
+  }
+
+  :root[data-reduce-motion="true"] .board-cell.is-flipping .board-face {
+    animation: fadeOnly 120ms ease both !important;
+  }
+
+  :root[data-reduce-motion="true"] .toolbar,
+  :root[data-reduce-motion="true"] .toolbar::after,
+  :root[data-reduce-motion="true"] .steps-svg,
+  :root[data-reduce-motion="true"] .geo-stage-parallax,
+  :root[data-reduce-motion="true"] .steps-svg.is-drawing path,
+  :root[data-reduce-motion="true"] .geo-corridor-svg .corridor-line.is-drawing,
+  :root[data-reduce-motion="true"] .session-intro .heading h1,
+  :root[data-reduce-motion="true"] .session-intro .departure-board,
+  :root[data-reduce-motion="true"] .nav-badge.is-pulsing,
+  :root[data-reduce-motion="true"] .status-dot.is-pulsing,
+  :root[data-reduce-motion="true"] tr.is-fresh,
+  :root[data-reduce-motion="true"] tr.is-kpi-flash {
+    animation: none !important;
+    transform: none !important;
+    clip-path: none !important;
+    opacity: 1 !important;
+    stroke-dashoffset: 0 !important;
+  }
+
+  :root[data-reduce-motion="true"] dialog.modal,
+  :root[data-reduce-motion="true"] dialog.drawer,
+  :root[data-reduce-motion="true"] dialog::backdrop {
+    transform: none !important;
+    transition: opacity 120ms ease, display 120ms allow-discrete, overlay 120ms allow-discrete !important;
+  }
+
+  :root[data-reduce-motion="true"] ::view-transition-old(main-stage),
+  :root[data-reduce-motion="true"] ::view-transition-new(main-stage) {
+    animation: fadeOnly 120ms ease both !important;
+  }
+}
